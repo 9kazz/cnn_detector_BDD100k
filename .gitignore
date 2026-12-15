@@ -1,0 +1,19 @@
+# Compiled files
+*.o
+*.obj
+*.a
+*.so
+*.dll
+*.exe
+*.out
+*.gch
+__pycache__/
+*.py[cod]
+
+# Debug
+*.log
+*.tmp
+
+# IDE
+.vscode/
+AGENTS.md
