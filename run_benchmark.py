@@ -20,11 +20,12 @@ def main() -> float:
     parser.add_argument("--annotation-path",      "--annotation_path",      type=Path,         default=Path('dataset/test.json'),                      help='Labeled test annotations')
     parser.add_argument("--model-dir",            "--model_dir",            type=Path,         required=True,                                          help='Model weights path')
     parser.add_argument("--train-log",            "--train_log",            type=Path,         default=None,                                           help='Training CSV with epoch, train_loss, val_loss')
-    parser.add_argument("--log-dir",              "--log_dir",              type=Path,         default=None,                                           help='Directory for loss.png; omit to display')
+    parser.add_argument("--log-dir",              "--log_dir",              type=Path,         default=None,                                           help='Directory for plots and predictions; omit to display')
     parser.add_argument("--batch-size",           "--batch_size",           type=int,          default=16,                                             help='Images per batch')
     parser.add_argument("--confidence-threshold", "--confidence_threshold", type=float,        default=0.25,                                           help='Confidence threshold before NMS')
     parser.add_argument("--nms-iou-threshold",    "--nms_iou_threshold",    type=float,        default=0.5,                                            help='NMS IoU threshold')
     parser.add_argument("--max-detections",       "--max_detections",       type=int,          default=None,                                           help='Maximum detections per image after NMS')
+    parser.add_argument("--num-examples",         "--num_examples",         type=int,          default=3,                                              help='Number of prediction images to show or save; 0 disables')
     args = parser.parse_args()
     validate_cli_args(args, parser)
 
@@ -33,7 +34,8 @@ def main() -> float:
     
     model = load_model(args.model_dir, args.device)
     test_loss = run_benchmark(
-        model, loader, args.device, args.confidence_threshold, args.nms_iou_threshold, args.max_detections
+        model, loader, args.device, args.confidence_threshold, args.nms_iou_threshold, args.max_detections,
+        num_examples=args.num_examples, log_dir=args.log_dir,
     )
 
     if args.train_log is not None:
@@ -61,6 +63,8 @@ def validate_cli_args(args: argparse.Namespace, parser: argparse.ArgumentParser)
         parser.error("--nms-iou-threshold must be in [0, 1]")
     if args.max_detections is not None and args.max_detections < 0:
         parser.error("--max-detections must be non-negative")
+    if args.num_examples < 0:
+        parser.error("--num-examples must be non-negative")
     if not args.image_dir.is_dir():
         parser.error("--image-dir must point to the test image directory")
     if not args.annotation_path.is_file():

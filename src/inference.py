@@ -16,6 +16,11 @@ def run_inference(
 ) -> list[dict[str, torch.Tensor]]:
     """Run detection on float32 images [B, 3, H, W] in [0, 1].
 
+    Returns predictions as dictionary:
+    "boxes":  list of [x1, y1, x2, y2],
+    "scores": list of float,
+    "labels": list of int (class id)
+
     max_detections limits output per image to the highest scores after NMS.
     None keeps all surviving detections.
     """
@@ -63,11 +68,11 @@ def postprocess_predictions(
     detections = []
     for image_predictions, image_scores, image_labels in zip(predictions, scores, class_ids):
         confident  = image_scores >= confidence_threshold
-        pred_boxes = clip_boxes_to_image(image_predictions[confident, :4], image_size)
+        pred_boxes = clip_boxes_to_image(image_predictions[confident, :4], image_size) # [x1, y1, x2, y2]
         selected_scores = image_scores[confident]
         labels          = image_labels[confident]
 
-        valid = (pred_boxes[:, 2] > pred_boxes[:, 0]) & (pred_boxes[:, 3] > pred_boxes[:, 1])
+        valid = (pred_boxes[:, 2] > pred_boxes[:, 0]) & (pred_boxes[:, 3] > pred_boxes[:, 1]) # x2 > x1, y2 > y1
         pred_boxes = pred_boxes[valid]
         selected_scores = selected_scores[valid]
         labels = labels[valid]

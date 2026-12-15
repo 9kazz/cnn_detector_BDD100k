@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import torch
 from torch.utils.data import DataLoader
 
@@ -6,6 +8,7 @@ from .arch import DetectionCNN
 from .inference import postprocess_predictions
 from .loss import calc_loss
 from .train import ANCHOR_SIZES
+from .visualization import show_predictions
 
 
 @torch.inference_mode()
@@ -16,8 +19,16 @@ def run_benchmark(
     confidence_threshold: float = 0.25,
     nms_iou_threshold:    float = 0.5,
     max_detections:       int | None = None,
+    num_examples:         int = 3,
+    log_dir:              Path | None = None,
 ) -> float:
-    """Run detection and average the training loss over labeled test images."""
+    """Evaluate loss and show the first num_examples images with detections.
+
+    Save examples in log_dir/predictions when log_dir is set.
+    Set num_examples to 0 to skip visualization.
+    """
+    if num_examples < 0:
+        raise ValueError("num_examples must be non-negative")
 
     model.to(device)
     model.eval()
@@ -26,12 +37,20 @@ def run_benchmark(
     anchor_sizes = torch.tensor(ANCHOR_SIZES, device=device, dtype=torch.float32)
     total_loss = 0.0
     n_images   = 0
+    example_images = []
+    example_predictions = []
 
     for images, targets in loader:
         images = images.to(device)
         predictions = calc_resulting_bboxes(model(images), anchor_sizes, stride)
-        postprocess_predictions(
+        detections = postprocess_predictions(
             predictions, images.shape[-2:], confidence_threshold, nms_iou_threshold, max_detections
+        )
+        count = min(num_examples - len(example_images), len(images))
+        example_images.extend(images[:count].cpu())
+        example_predictions.extend(
+            {name: value.cpu() for name, value in detection.items()}
+            for detection in detections[:count]
         )
         pos_pred, neg_pred, gt_boxes, gt_labels = match_anchors(
             predictions, targets, anchor_sizes, stride
@@ -44,4 +63,7 @@ def run_benchmark(
         raise ValueError("Benchmark loader produced no images")
     test_loss = total_loss / n_images
     print(f"Test loss: {test_loss:.6f}", flush=True)
+    if example_images:
+        save_dir = log_dir / "predictions" if log_dir is not None else None
+        show_predictions(example_images, example_predictions, save_dir=save_dir)
     return test_loss
