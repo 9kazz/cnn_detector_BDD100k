@@ -15,7 +15,7 @@ def main() -> float:
         description="Evaluate detection loss on a labeled test set and plot training losses.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument("--device",                                         type=torch.device, default='cuda' if torch.cuda.is_available() else 'cpu', help='cpu, cuda or cuda:0')
+    parser.add_argument("--device",                                         type=torch.device, default='cuda' if torch.cuda.is_available() else 'cpu', help='cpu, cuda, cuda:0, or mps')
     parser.add_argument("--image-dir",            "--image_dir",            type=Path,         default=Path('dataset/images/test'),                    help='Test image directory')
     parser.add_argument("--annotation-path",      "--annotation_path",      type=Path,         default=Path('dataset/test.json'),                      help='Labeled test annotations')
     parser.add_argument("--model-dir",            "--model_dir",            type=Path,         required=True,                                          help='Model weights path')
@@ -57,6 +57,8 @@ def validate_cli_args(args: argparse.Namespace, parser: argparse.ArgumentParser)
         parser.error("--batch-size must be positive")
     if args.device.type == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is not available. Use --device cpu.")
+    if args.device.type == "mps" and not torch.backends.mps.is_available():
+        parser.error("MPS is not available. Use --device cpu.")
     if not 0 <= args.confidence_threshold <= 1:
         parser.error("--confidence-threshold must be in [0, 1]")
     if not 0 <= args.nms_iou_threshold <= 1:

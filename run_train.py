@@ -32,7 +32,7 @@ def main() -> None:
         description="Train the anchor-based CNN on BDD100K.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument("--device",                                 type=torch.device, default='cuda' if torch.cuda.is_available() else 'cpu', help='Training device, e.g. cpu, cuda, or cuda:0')
+    parser.add_argument("--device",                                 type=torch.device, default='cuda' if torch.cuda.is_available() else 'cpu', help='Training device, e.g. cpu, cuda, cuda:0, or mps')
     parser.add_argument("--model-dir",        "--model_dir",        type=Path,         default=Path('model.pt'),                               help='Output model weights path')
     parser.add_argument("--log-dir",          "--log_dir",          type=Path,         default=Path('train.csv'),                              help='Output CSV path')
     parser.add_argument("--epoch",                                  type=int,          default=20,                                             help='Number of training epochs')
@@ -67,6 +67,8 @@ def validate_cli_args(args: argparse.Namespace, parser: argparse.ArgumentParser)
         parser.error("--epoch must be positive")
     if args.device.type == "cuda" and not torch.cuda.is_available():
         parser.error("CUDA is not available. Use --device cpu.")
+    if args.device.type == "mps" and not torch.backends.mps.is_available():
+        parser.error("MPS is not available. Use --device cpu.")
 
 
 if __name__ == "__main__":
