@@ -3,6 +3,11 @@ from collections.abc import Sequence
 import torch
 from torchvision.ops import box_iou
 
+ANCHOR_SIZES = (
+    (24, 40), 
+    (64, 36), 
+    (160, 96)
+)
 
 def match_anchors(
     pred_targets:      torch.Tensor,

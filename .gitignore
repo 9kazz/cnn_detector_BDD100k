@@ -17,3 +17,6 @@ __pycache__/
 # IDE
 .vscode/
 AGENTS.md
+
+# Other
+.DS_Store

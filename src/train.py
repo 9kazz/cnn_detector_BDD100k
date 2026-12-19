@@ -7,16 +7,8 @@ from torch.utils.data import DataLoader
 
 from tqdm.auto import tqdm
 
-from .anchors import match_anchors, calc_resulting_bboxes
+from .anchors import match_anchors, calc_resulting_bboxes, ANCHOR_SIZES
 from .loss import calc_loss
-
-
-ANCHOR_SIZES = (
-    (24, 40), 
-    (64, 36), 
-    (160, 96)
-)
-
 
 def run_training(model:            nn.Module,
                  train_ldr:        DataLoader,
