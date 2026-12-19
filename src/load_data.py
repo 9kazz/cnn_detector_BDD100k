@@ -5,7 +5,9 @@ from typing import Any
 import torch
 from PIL import Image
 from torch.utils.data import Dataset
-from torchvision.transforms.functional import to_tensor
+
+import torchvision.transforms.functional as F
+from torchvision.models import ResNet18_Weights
 
 
 CLASS_NAMES = (
@@ -47,7 +49,15 @@ class DatasetBDD100K(Dataset):
         with Image.open(self.image_dir / frame["name"]) as source:
             image = source.convert("RGB")
 
-        image_tensor = to_tensor(image)
+        weights       = ResNet18_Weights.IMAGENET1K_V1
+        preprocessing = weights.transforms()
+        
+        image_tensor = F.to_tensor(image)
+        image_tensor = F.normalize(
+            image_tensor,
+            mean=preprocessing.mean,
+            std=preprocessing.std,
+        )
 
         boxes  = []
         labels = []
