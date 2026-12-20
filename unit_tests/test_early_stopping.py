@@ -7,7 +7,7 @@ from unittest.mock import patch
 import torch
 
 from src.arch import DetectionCNN
-from train.train import run_training
+from src.train.train import run_training
 
 
 class EarlyStoppingTests(unittest.TestCase):
@@ -29,9 +29,9 @@ class EarlyStoppingTests(unittest.TestCase):
                 loader = [(torch.zeros(1, 3, 32, 32), [], [])]
                 log = Path(temp) / "train.csv"
                 with (
-                    patch("src.train.calc_batch_loss",
+                    patch("src.train.train.calc_batch_loss",
                           side_effect=lambda *args: model.head.predict_anchors.weight.square().mean()),
-                    patch("src.train.calc_val_loss", side_effect=losses) as validate,
+                    patch("src.train.train.calc_val_loss", side_effect=losses) as validate,
                 ):
                     result = run_training(
                         model, loader, loader, optimizer, len(losses), "cpu",

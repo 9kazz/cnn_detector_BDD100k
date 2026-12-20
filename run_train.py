@@ -47,7 +47,7 @@ def main() -> None:
     parser.add_argument("--epoch",                                        type=int,          default=20,                                             help='Number of training epochs')
     parser.add_argument("--images-path",      "--images_path",            type=Path,         nargs=2, required=True, metavar=('TRAIN', 'VAL'),       help='Training and validation image directories')
     parser.add_argument("--annotation-path",  "--annotation_path",        type=Path,         nargs=2, required=True, metavar=('TRAIN', 'VAL'),       help='Training and validation annotation files')
-    parser.add_argument("--anchor-matches-path", "--anchor_matches_path", type=Path,         nargs=2, required=True, metavar=('TRAIN', 'VAL'),       help='Precomputed anchor matches JSON files')
+    parser.add_argument("--anchor-matches-path", "--anchor_matches_path", type=Path,         nargs=2, required=True, metavar=('TRAIN', 'VAL'),       help='Precomputed anchor matches .pt files')
     parser.add_argument("--batch-size",       "--batch_size",             type=int,          default=16,                                             help='Images per batch')
     parser.add_argument("--init-weights-dir", "--init_weights_dir",       type=Path,         default=None,                                           help='Initial model weights from a .pt file')
     args = parser.parse_args()

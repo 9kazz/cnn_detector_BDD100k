@@ -4,7 +4,7 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from benchmark.benchmark import run_benchmark
+from src.benchmark.benchmark import run_benchmark
 from src.load_data import DatasetBDD100K, DetectionDataset, collate_fn
 from src.store_load_model import load_model
 from src.visualization import get_train_log_metrics, show_train_log_plot
@@ -18,7 +18,7 @@ def main() -> float:
     parser.add_argument("--device",                                         type=torch.device, default='cuda' if torch.cuda.is_available() else 'cpu', help='cpu, cuda, cuda:0, or mps')
     parser.add_argument("--image-dir",            "--image_dir",            type=Path,         default=Path('dataset/images/test'),                    help='Test image directory')
     parser.add_argument("--annotation-path",      "--annotation_path",      type=Path,         default=Path('dataset/test.json'),                      help='Labeled test annotations')
-    parser.add_argument("--anchor-matches-path",  "--anchor_matches_path",  type=Path,         required=True,                                          help='Precomputed test anchor matches JSON')
+    parser.add_argument("--anchor-matches-path",  "--anchor_matches_path",  type=Path,         required=True,                                          help='Precomputed test anchor matches .pt file')
     parser.add_argument("--model-dir",            "--model_dir",            type=Path,         required=True,                                          help='Model weights path')
     parser.add_argument("--train-log",            "--train_log",            type=Path,         default=None,                                           help='Training CSV with epoch, train_loss, val_loss')
     parser.add_argument("--img-store-dir",        "--img_store_dir",        type=Path,         default=None,                                           help='Directory for plots and predictions; omit to display')

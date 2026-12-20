@@ -14,12 +14,12 @@ from .config import CLASS_TO_ID
 class DetectionDataset(Dataset):
     """Wrap a labeled image dataset with precomputed anchor matches.
 
-    The JSON file contains one [positive, negative, matched_gt_boxes,
-    matched_gt_labels] record per image, in the same order as labeled_img_set.
+    The .pt file contains one (positive_indices, ignored_indices,
+    matched_gt_indices) record per image, in the same order as labeled_img_set.
     """
 
     labeled_img_set: Dataset
-    anchor_matches:  list[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]]
+    anchor_matches:  list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]
 
     def __init__(
         self,
@@ -28,21 +28,10 @@ class DetectionDataset(Dataset):
     ):
         super().__init__()
         self.labeled_img_set = labeled_img_set
+        self.anchor_matches = torch.load(anchor_matches_path, map_location="cpu", weights_only=True)
 
-        with Path(anchor_matches_path).open(encoding="utf-8") as matches_file:
-            matches = json.load(matches_file)
-
-        if len(matches) != len(labeled_img_set):
+        if len(self.anchor_matches) != len(labeled_img_set):
             raise ValueError("The number of anchor match records must equal the dataset size")
-
-        self.anchor_matches = []
-        for positive, negative, gt_boxes, gt_labels in matches:
-            self.anchor_matches.append((
-                torch.tensor(positive,  dtype=torch.bool),
-                torch.tensor(negative,  dtype=torch.bool),
-                torch.tensor(gt_boxes,  dtype=torch.float32).reshape(-1, 4),
-                torch.tensor(gt_labels, dtype=torch.int64),
-            ))
 
     def __len__(self):
         return len(self.labeled_img_set)

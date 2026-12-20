@@ -45,11 +45,11 @@ def run_training(model:            nn.Module,
             train_loss_sum = 0.0
             n_images = 0
             
-            for images, _, anchor_matches in train_ldr:
+            for images, ref_targets, anchor_matches in train_ldr:
                 optimizer.zero_grad()
                 images = images.to(device)
                 pred_targets = model(images)
-                loss = calc_batch_loss(pred_targets, anchor_matches, init_anchor_sizes, output_stride)
+                loss = calc_batch_loss(pred_targets, ref_targets, anchor_matches, init_anchor_sizes, output_stride)
                 loss.backward()
                 optimizer.step()
 
@@ -90,10 +90,10 @@ def calc_val_loss(
     val_loss_sum  = 0.0
     n_images = 0
 
-    for images, _, anchor_matches in val_ldr:
+    for images, ref_targets, anchor_matches in val_ldr:
         images = images.to(device)
         pred_targets = model(images)
-        loss = calc_batch_loss(pred_targets, anchor_matches, init_anchor_sizes, output_stride)
+        loss = calc_batch_loss(pred_targets, ref_targets, anchor_matches, init_anchor_sizes, output_stride)
         val_loss_sum += loss.item() * len(images)
         n_images += len(images)
 
@@ -104,13 +104,14 @@ def calc_val_loss(
 
 def calc_batch_loss(
     pred_targets:      torch.Tensor,
-    anchor_matches:    list[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]],
+    ref_targets:       list[dict[str, torch.Tensor]],
+    anchor_matches:    list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]],
     init_anchor_sizes: torch.Tensor,
     output_stride:     int,
 ) -> torch.Tensor:
     pred_targets = calc_resulting_bboxes(pred_targets, init_anchor_sizes, output_stride) #TODO: it's better to filter ignored anchors before calculate resulting bboxes to avoid useless actions
     pos_pred, neg_pred, matched_gt_boxes, matched_gt_labels = select_matched_predictions(
-        pred_targets, anchor_matches
+        pred_targets, ref_targets, anchor_matches
     )
     return calc_loss(pos_pred,         neg_pred,
                      matched_gt_boxes, matched_gt_labels,

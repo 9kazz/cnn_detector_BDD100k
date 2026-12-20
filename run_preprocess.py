@@ -1,5 +1,4 @@
 import argparse
-import json
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -18,7 +17,7 @@ def preprocess_dataset(
     loader:            DataLoader,
     init_anchor_sizes: torch.Tensor,
     stride:            int,
-) -> Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]]:
+) -> Iterator[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
     """Compute one anchor match record per image in loader order."""
     for images, gt_targets in tqdm(loader, desc="Matching anchors"):
         image_height, image_width = images.shape[-2:]
@@ -26,27 +25,21 @@ def preprocess_dataset(
 
 
 def save_anchor_matches(
-    anchor_matches: Iterable[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]],
+    anchor_matches: Iterable[tuple[torch.Tensor, torch.Tensor, torch.Tensor]],
     output_path:    str | Path,
 ) -> None:
-    """Save matches as a JSON list in the format expected by DetectionDataset."""
+    """Save sparse match tensors in the format expected by DetectionDataset."""
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     temp_file = NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=output_path.parent, suffix=".tmp", delete=False
+        mode="wb", dir=output_path.parent, suffix=".tmp", delete=False
     )
     temp_path = Path(temp_file.name)
     try:
         with temp_file:
-            temp_file.write("[")
-            for index, match in enumerate(anchor_matches):
-                if index:
-                    temp_file.write(",")
-                record = [tensor.tolist() for tensor in match]
-                temp_file.write("\n")
-                temp_file.write(json.dumps(record, separators=(",", ":")))
-            temp_file.write("\n]\n")
+            matches = [tuple(tensor.cpu() for tensor in match) for match in anchor_matches]
+            torch.save(matches, temp_file)
 
         temp_path.replace(output_path)
     finally:
@@ -67,7 +60,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Precompute anchor matches for a labeled BDD100K dataset.")
     parser.add_argument("--image-dir",       type=Path,         required=True, help="Image directory")
     parser.add_argument("--annotation-path", type=Path,         required=True, help="BDD100K annotations")
-    parser.add_argument("--output-path",     type=Path,         required=True, help="Output anchor matches JSON")
+    parser.add_argument("--output-path",     type=Path,         required=True, help="Output anchor matches .pt file")
     parser.add_argument("--batch-size",      type=int,          default=16,    help="Images per batch")
     parser.add_argument("--device",          type=torch.device, default="cuda" if torch.cuda.is_available() else "cpu", help="cpu, cuda or mps")
     args = parser.parse_args()

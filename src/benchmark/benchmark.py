@@ -40,7 +40,7 @@ def run_benchmark(
     example_images = []
     example_predictions = []
 
-    for images, _, anchor_matches in loader:
+    for images, targets, anchor_matches in loader:
         images = images.to(device)
         predictions = calc_resulting_bboxes(model(images), anchor_sizes, stride)
         detections = postprocess_predictions(
@@ -53,7 +53,7 @@ def run_benchmark(
             for detection in detections[:count]
         )
         pos_pred, neg_pred, gt_boxes, gt_labels = select_matched_predictions(
-            predictions, anchor_matches
+            predictions, targets, anchor_matches
         )
         loss = calc_loss(pos_pred, neg_pred, gt_boxes, gt_labels)
         total_loss += loss.item() * len(images)

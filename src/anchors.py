@@ -4,7 +4,8 @@ import torch
 
 def select_matched_predictions(
     pred_targets:   torch.Tensor,
-    anchor_matches: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]],
+    gt_targets:     list[dict[str, torch.Tensor]],
+    anchor_matches: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]],
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Select decoded predictions [B, H, W, A, P] using precomputed matches.
 
@@ -23,13 +24,24 @@ def select_matched_predictions(
     matched_gt_boxes  = []
     matched_gt_labels = []
 
-    for image_pred, (positive, negative, gt_boxes, gt_labels) in zip(
-        predictions, anchor_matches, strict=True
+    for image_pred, gt_target, (positive, ignored, matched_gt) in zip(
+        predictions, gt_targets, anchor_matches, strict=True
     ):
-        pos_predictions.append(image_pred[positive.to(device=device)])
-        neg_predictions.append(image_pred[negative.to(device=device)])
-        matched_gt_boxes.append(gt_boxes.to(device=device))
-        matched_gt_labels.append(gt_labels.to(device=device))
+        positive   = positive.to(device=device,   dtype=torch.int64)
+        ignored    = ignored.to(device=device,    dtype=torch.int64)
+        matched_gt = matched_gt.to(device=device, dtype=torch.int64)
+
+        negative = torch.ones(image_pred.size(0), dtype=torch.bool, device=device)
+        negative[positive] = False
+        negative[ignored]  = False
+
+        gt_boxes  = gt_target["boxes"].to(device=device,  dtype=torch.float32)
+        gt_labels = gt_target["labels"].to(device=device, dtype=torch.int64)
+
+        pos_predictions.append(image_pred[positive])
+        neg_predictions.append(image_pred[negative])
+        matched_gt_boxes.append(gt_boxes[matched_gt])
+        matched_gt_labels.append(gt_labels[matched_gt])
 
     return (
         torch.cat(pos_predictions),

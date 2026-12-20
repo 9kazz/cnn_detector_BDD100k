@@ -11,14 +11,14 @@ def match_anchors(
     stride:            int,
     pos_iou_threshold: float = 0.5,
     neg_iou_threshold: float = 0.4,
-) -> list[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]]:
+) -> list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
     """Match original anchors to GT boxes for each image on the anchor device.
 
     Anchor sizes are (width, height) and GT boxes use pixel xyxy coordinates.
 
-    Each image returns (positive, negative, matched_gt_boxes, matched_gt_labels).
-    The boolean masks have shape [H * W * A] in flattened prediction order.
-    Boxes [N_pos, 4] and labels [N_pos] follow the order of the positive anchors.
+    Each image returns (positive_indices, ignored_indices, matched_gt_indices).
+    All three tensors use int32. Anchor indices refer to flattened predictions,
+    and each positive anchor has a corresponding index into the original GT.
     """
     if not 0 <= neg_iou_threshold <= pos_iou_threshold <= 1:
         raise ValueError("Expected 0 <= negative_iou_threshold <= positive_iou_threshold <= 1")
@@ -39,15 +39,13 @@ def match_anchors(
     # validate gt_targets
     for gt_target in gt_targets:
         gt_boxes  = gt_target["boxes"].to(device=device,  dtype=torch.float32)
-        gt_labels = gt_target["labels"].to(device=device, dtype=torch.int64)
         n_gt = gt_boxes.size(0)
 
         if n_gt > n_anchors:
             raise ValueError(f"Cannot match {n_gt} GT objects to {n_anchors} anchors")
         if n_gt == 0:
-            positive = torch.zeros(n_anchors, dtype=torch.bool, device=device)
-            negative = torch.ones(n_anchors,  dtype=torch.bool, device=device)
-            anchor_matches.append((positive, negative, gt_boxes, gt_labels))
+            empty = torch.empty(0, dtype=torch.int32, device=device)
+            anchor_matches.append((empty, empty, empty))
             continue
 
         ious = box_iou(anchors, gt_boxes)
@@ -66,11 +64,11 @@ def match_anchors(
             ious[anchor_index, :] = -1
             ious[:, gt_index]     = -1
 
+        ignored = ~(positive | negative)
         anchor_matches.append((
-            positive,
-            negative,
-            gt_boxes[matched_gt[positive]],
-            gt_labels[matched_gt[positive]],
+            positive.nonzero(as_tuple=True)[0].to(torch.int32),
+            ignored.nonzero(as_tuple=True)[0].to(torch.int32),
+            matched_gt[positive].to(torch.int32),
         ))
 
     return anchor_matches
