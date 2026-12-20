@@ -9,7 +9,7 @@ import torch
 from torchvision.transforms.functional import to_pil_image
 from torchvision.utils import draw_bounding_boxes
 
-from .load_data import CLASS_NAMES
+from .config import CLASS_NAMES
 
 
 def get_train_log_metrics(path: str | Path) -> dict:

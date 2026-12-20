@@ -4,8 +4,7 @@ import torch
 import torch.nn as nn
 
 from .arch import DetectionCNN
-from .load_data import CLASS_NAMES
-from .train import ANCHOR_SIZES
+from .config import ANCHOR_SIZES, CLASS_NAMES
 
 
 def store_model(model: nn.Module, path: str | Path) -> None:

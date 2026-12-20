@@ -111,7 +111,8 @@ class InferenceTests(unittest.TestCase):
         with torch.no_grad():
             model.head.predict_anchors.weight.zero_()
             model.head.predict_anchors.bias.copy_(torch.tensor([0., 0., 0., 0., 2., 2., 0.] * 3))
-        mean_before = model.backbone.layers[1].running_mean.clone()
+        batch_norm = model.backbone.trainable[0].bn1
+        mean_before = batch_norm.running_mean.clone()
         images = torch.randn(2, 3, 32, 48, requires_grad=True)
         modes = []
         hook = model.register_forward_pre_hook(
@@ -122,7 +123,7 @@ class InferenceTests(unittest.TestCase):
 
         self.assertEqual(modes, [(False, True)])
         self.assertFalse(model.training)
-        torch.testing.assert_close(mean_before, model.backbone.layers[1].running_mean)
+        torch.testing.assert_close(mean_before, batch_norm.running_mean)
         expected_score = torch.sigmoid(torch.tensor(2.)) ** 2
         for result in results:
             self.assertEqual(result["boxes"].shape, (18, 4))

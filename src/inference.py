@@ -3,7 +3,7 @@ from torchvision.ops import batched_nms, clip_boxes_to_image
 
 from .anchors import calc_resulting_bboxes
 from .arch import DetectionCNN
-from .train import ANCHOR_SIZES
+from .config import ANCHOR_SIZES
 
 
 @torch.inference_mode()

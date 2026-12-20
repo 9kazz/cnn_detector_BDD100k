@@ -7,7 +7,7 @@ from unittest.mock import patch
 import torch
 
 from src.arch import DetectionCNN
-from src.train import run_training
+from train.train import run_training
 
 
 class EarlyStoppingTests(unittest.TestCase):
@@ -26,7 +26,7 @@ class EarlyStoppingTests(unittest.TestCase):
             with self.subTest(losses=losses), TemporaryDirectory() as temp:
                 model = DetectionCNN(3, 2)
                 optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
-                loader = [(torch.zeros(1, 3, 16, 16), [])]
+                loader = [(torch.zeros(1, 3, 32, 32), [], [])]
                 log = Path(temp) / "train.csv"
                 with (
                     patch("src.train.calc_batch_loss",

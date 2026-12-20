@@ -44,6 +44,7 @@ class Backbone(nn.Module):
 
         self.frozen = nn.Sequential(
                 resnet.conv1,
+                resnet.bn1,
                 resnet.relu,
                 resnet.maxpool,
                 resnet.layer1,

@@ -3,12 +3,12 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from .anchors import calc_resulting_bboxes, match_anchors
-from .arch import DetectionCNN
-from .inference import postprocess_predictions
-from .loss import calc_loss
-from .train import ANCHOR_SIZES
-from .visualization import show_predictions
+from ..anchors import calc_resulting_bboxes, select_matched_predictions
+from ..arch import DetectionCNN
+from ..config import ANCHOR_SIZES
+from ..inference import postprocess_predictions
+from ..loss import calc_loss
+from ..visualization import show_predictions
 
 
 @torch.inference_mode()
@@ -40,7 +40,7 @@ def run_benchmark(
     example_images = []
     example_predictions = []
 
-    for images, targets in loader:
+    for images, _, anchor_matches in loader:
         images = images.to(device)
         predictions = calc_resulting_bboxes(model(images), anchor_sizes, stride)
         detections = postprocess_predictions(
@@ -52,8 +52,8 @@ def run_benchmark(
             {name: value.cpu() for name, value in detection.items()}
             for detection in detections[:count]
         )
-        pos_pred, neg_pred, gt_boxes, gt_labels = match_anchors(
-            predictions, targets, anchor_sizes, stride
+        pos_pred, neg_pred, gt_boxes, gt_labels = select_matched_predictions(
+            predictions, anchor_matches
         )
         loss = calc_loss(pos_pred, neg_pred, gt_boxes, gt_labels)
         total_loss += loss.item() * len(images)

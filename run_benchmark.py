@@ -4,8 +4,8 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from src.benchmark import run_benchmark
-from src.load_data import DatasetBDD100K, collate_fn
+from benchmark.benchmark import run_benchmark
+from src.load_data import DatasetBDD100K, DetectionDataset, collate_fn
 from src.store_load_model import load_model
 from src.visualization import get_train_log_metrics, show_train_log_plot
 
@@ -18,6 +18,7 @@ def main() -> float:
     parser.add_argument("--device",                                         type=torch.device, default='cuda' if torch.cuda.is_available() else 'cpu', help='cpu, cuda, cuda:0, or mps')
     parser.add_argument("--image-dir",            "--image_dir",            type=Path,         default=Path('dataset/images/test'),                    help='Test image directory')
     parser.add_argument("--annotation-path",      "--annotation_path",      type=Path,         default=Path('dataset/test.json'),                      help='Labeled test annotations')
+    parser.add_argument("--anchor-matches-path",  "--anchor_matches_path",  type=Path,         required=True,                                          help='Precomputed test anchor matches JSON')
     parser.add_argument("--model-dir",            "--model_dir",            type=Path,         required=True,                                          help='Model weights path')
     parser.add_argument("--train-log",            "--train_log",            type=Path,         default=None,                                           help='Training CSV with epoch, train_loss, val_loss')
     parser.add_argument("--img-store-dir",        "--img_store_dir",        type=Path,         default=None,                                           help='Directory for plots and predictions; omit to display')
@@ -29,9 +30,11 @@ def main() -> float:
     args = parser.parse_args()
     validate_cli_args(args, parser)
 
-    dataset = DatasetBDD100K(args.image_dir, args.annotation_path)
-    
-    loader  = DataLoader(dataset, batch_size=args.batch_size, shuffle=False, collate_fn=collate_fn)
+    dataset = DetectionDataset(
+        DatasetBDD100K(args.image_dir, args.annotation_path), 
+        args.anchor_matches_path
+    )
+    loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False, collate_fn=collate_fn)
     
     model = load_model(args.model_dir, args.device)
     test_loss = run_benchmark(
@@ -72,6 +75,8 @@ def validate_cli_args(args: argparse.Namespace, parser: argparse.ArgumentParser)
         parser.error("--image-dir must point to the test image directory")
     if not args.annotation_path.is_file():
         parser.error("--annotation-path must point to test annotations with boxes and labels")
+    if not args.anchor_matches_path.is_file():
+        parser.error("--anchor-matches-path must point to precomputed test anchor matches")
 
 
 if __name__ == "__main__":
